@@ -1,1870 +1,782 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FFM—MBTI 人格動態演化雙工作室 3D 互動仿真與診斷平台</title>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <style>
-    :root {
-      --bg-dark: #06080d;
-      --panel-bg: rgba(15, 20, 32, 0.88);
-      --border-color: rgba(255, 255, 255, 0.14);
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent-blue: #38bdf8;
-      --accent-green: #34d399;
-      --accent-amber: #fbbf24;
-      --accent-red: #f87171;
-      --accent-purple: #c084fc;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-    }
-
-    /* 頂部導航欄 */
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 22px;
-      background: rgba(9, 13, 22, 0.96);
-      border-bottom: 1px solid var(--border-color);
-      backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .brand h1 {
-      font-size: 1.12rem;
-      font-weight: 700;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .brand span {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      display: block;
-      margin-top: 2px;
-    }
-
-    .studio-switcher {
-      display: flex;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 4px;
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
-    }
-
-    .studio-btn {
-      padding: 7px 14px;
-      border: none;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .studio-btn.active {
-      background: linear-gradient(135deg, #0284c7, #4f46e5);
-      color: #ffffff;
-      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
-    }
-
-    .top-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .action-btn {
-      padding: 7px 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border-color);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-main);
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .action-btn:hover {
-      background: rgba(56, 189, 248, 0.18);
-      border-color: var(--accent-blue);
-    }
-
-    .action-btn.primary-report {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.25));
-      border-color: var(--accent-green);
-      color: #ecfdf5;
-    }
-
-    .action-btn.primary-report:hover {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.4), rgba(56, 189, 248, 0.4));
-    }
-
-    .action-btn.pinned {
-      background: rgba(192, 132, 252, 0.22);
-      border-color: var(--accent-purple);
-      color: #e9d5ff;
-    }
-
-    /* 主體三欄佈局 */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 330px 1fr 350px;
-      gap: 14px;
-      padding: 14px;
-      flex: 1;
-    }
-
-    @media (max-width: 1280px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .panel {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 15px;
-      backdrop-filter: blur(12px);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      height: fit-content;
-    }
-
-    .panel-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--accent-blue);
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 7px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .panel-subtitle {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      background: rgba(255, 255, 255, 0.03);
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .control-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.83rem;
-      gap: 6px;
-    }
-
-    .control-label {
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-
-    .control-val {
-      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-      font-size: 0.8rem;
-      color: var(--accent-blue);
-      font-weight: 700;
-      text-align: right;
-    }
-
-    .control-desc {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      line-height: 1.35;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent-blue);
-      cursor: pointer;
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-top: 3px;
-    }
-
-    .preset-btn {
-      padding: 6px 8px;
-      font-size: 0.77rem;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-main);
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s;
-    }
-
-    .preset-btn:hover, .preset-btn.active {
-      background: rgba(56, 189, 248, 0.22);
-      border-color: var(--accent-blue);
-      color: #fff;
-    }
-
-    /* 中央舞台與對照表區域 */
-    .center-stage {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .stage-3d-wrapper {
-      background: #030407;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
-      padding: 12px;
-      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
-    }
-
-    .stage-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .mode-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .mode-tab {
-      padding: 5px 10px;
-      font-size: 0.79rem;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .mode-tab:hover {
-      border-color: rgba(255, 255, 255, 0.35);
-      color: #fff;
-    }
-
-    .mode-tab.active {
-      background: rgba(52, 211, 153, 0.2);
-      border-color: var(--accent-green);
-      color: #ecfdf5;
-      font-weight: 600;
-    }
-
-    #plot3d {
-      width: 100%;
-      height: 410px;
-    }
-
-    .sub-charts-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    @media (max-width: 900px) {
-      .sub-charts-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .sub-chart-card {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 10px;
-      min-width: 0;
-    }
-
-    #plot2d_micro, #plot2d_macro {
-      width: 100%;
-      height: 220px;
-    }
-
-    /* 互動式標準化對照表模組 */
-    .tables-container {
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 14px;
-      overflow-x: auto;
-    }
-
-    .table-tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .table-tab-btn {
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .table-tab-btn.active {
-      background: rgba(56, 189, 248, 0.22);
-      border-color: var(--accent-blue);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    .ref-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-      min-width: 560px;
-    }
-
-    .ref-table th {
-      text-align: left;
-      padding: 8px 10px;
-      border-top: 2px solid rgba(255, 255, 255, 0.35);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-      color: #e2e8f0;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.03);
-    }
-
-    .ref-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      color: #cbd5e1;
-      line-height: 1.4;
-      vertical-align: top;
-    }
-
-    .ref-table tr:last-child td {
-      border-bottom: 2px solid rgba(255, 255, 255, 0.35);
-    }
-
-    /* 當前所處區間高亮提示色 */
-    .ref-table tr.row-active-green {
-      background: rgba(52, 211, 153, 0.16) !important;
-      box-shadow: inset 3px 0 0 #34d399;
-    }
-    .ref-table tr.row-active-green td {
-      color: #ecfdf5;
-      font-weight: 600;
-    }
-
-    .ref-table tr.row-active-amber {
-      background: rgba(251, 191, 36, 0.16) !important;
-      box-shadow: inset 3px 0 0 #fbbf24;
-    }
-    .ref-table tr.row-active-amber td {
-      color: #fef3c7;
-      font-weight: 600;
-    }
-
-    .ref-table tr.row-active-red {
-      background: rgba(248, 113, 113, 0.2) !important;
-      box-shadow: inset 3px 0 0 #f87171;
-    }
-    .ref-table tr.row-active-red td {
-      color: #fee2e2;
-      font-weight: 600;
-    }
-
-    .active-tag {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.7rem;
-      margin-left: 6px;
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-      white-space: nowrap;
-    }
-
-    /* 右側三大核心指標與遙測 */
-    .core-triad {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .triad-card {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 8px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .triad-info {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .triad-name {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-
-    .triad-formula {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .triad-right {
-      text-align: right;
-      flex-shrink: 0;
-    }
-
-    .triad-val {
-      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--accent-blue);
-    }
-
-    .triad-badge {
-      display: inline-block;
-      font-size: 0.71rem;
-      padding: 2px 7px;
-      border-radius: 4px;
-      margin-top: 3px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    .badge-green { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
-    .badge-amber { background: rgba(251, 191, 36, 0.2); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
-    .badge-red   { background: rgba(248, 113, 113, 0.22); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.5); }
-
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .metric-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-
-    .metric-title { font-size: 0.73rem; color: var(--text-muted); }
-    .metric-value { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; font-size: 1rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
-
-    .gauge-box {
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 11px;
-      text-align: center;
-    }
-
-    .gauge-bar-bg {
-      width: 100%;
-      height: 10px;
-      background: linear-gradient(90deg, #f87171 0%, #fbbf24 28%, #34d399 45%, #34d399 55%, #fbbf24 72%, #f87171 100%);
-      border-radius: 5px;
-      position: relative;
-      margin: 10px 0 6px 0;
-    }
-
-    .gauge-needle {
-      width: 4px;
-      height: 18px;
-      background: #ffffff;
-      box-shadow: 0 0 8px #ffffff;
-      position: absolute;
-      top: -4px;
-      left: 50%;
-      transform: translateX(-50%);
-      transition: left 0.3s ease;
-      border-radius: 2px;
-    }
-
-    .gauge-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
-
-    .status-badge {
-      display: inline-block;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      margin-top: 8px;
-    }
-
-    .status-normal { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
-    .status-warning { background: rgba(251, 191, 36, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
-    .status-danger { background: rgba(248, 113, 113, 0.22); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.5); animation: pulseRed 1.5s infinite; }
-
-    @keyframes pulseRed {
-      0% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.4); }
-      70% { box-shadow: 0 0 0 8px rgba(248, 113, 113, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
-    }
-
-    .advice-box {
-      background: rgba(56, 189, 248, 0.08);
-      border-left: 3px solid var(--accent-blue);
-      padding: 9px 11px;
-      border-radius: 0 8px 8px 0;
-      font-size: 0.8rem;
-      line-height: 1.5;
-      color: #cbd5e1;
-    }
-
-    /* 一鍵診斷報告彈窗 */
-    .modal-overlay {
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(6px);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 999;
-      padding: 20px;
-    }
-
-    .modal-card {
-      background: #0f172a;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 14px;
-      max-width: 720px;
-      width: 100%;
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-
-    .modal-header h2 {
-      font-size: 1.15rem;
-      color: #38bdf8;
-    }
-
-    .close-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 1.5rem;
-      cursor: pointer;
-      line-height: 1;
-    }
-
-    .close-btn:hover { color: #fff; }
-
-    .report-section {
-      margin-bottom: 14px;
-      background: rgba(255, 255, 255, 0.03);
-      padding: 12px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .report-section h3 {
-      font-size: 0.88rem;
-      color: #34d399;
-      margin-bottom: 6px;
-    }
-
-    .report-section p, .report-section li {
-      font-size: 0.84rem;
-      color: #e2e8f0;
-      line-height: 1.55;
-    }
-
-    .report-section ul {
-      padding-left: 18px;
-      margin-top: 4px;
-    }
-
-    .report-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    @media (max-width: 600px) {
-      .report-grid { grid-template-columns: 1fr; }
-    }
-
-    .report-kpi {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-
-    .report-kpi-label { font-size: 0.72rem; color: var(--text-muted); }
-    .report-kpi-val { font-family: "JetBrains Mono", monospace; font-size: 1rem; font-weight: 700; color: #38bdf8; margin-top: 2px; }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 16px;
-      flex-wrap: wrap;
-    }
-
-    .cdn-fallback {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      padding: 20px;
-      text-align: center;
-      border: 1px dashed rgba(255,255,255,0.2);
-      border-radius: 8px;
-    }
-
-    .hidden { display: none !important; }
-
-    @media print {
-      body { background: #fff !important; color: #000 !important; }
-      header, .main-grid { display: none !important; }
-      .modal-overlay {
-        position: static !important;
-        background: none !important;
-        backdrop-filter: none !important;
-        padding: 0 !important;
-        display: block !important;
-      }
-      .modal-card {
-        background: #fff !important;
-        color: #111 !important;
-        border: none !important;
-        box-shadow: none !important;
-        max-height: none !important;
-        max-width: 100% !important;
-        padding: 12px !important;
-      }
-      .modal-header h2, .report-section h3, .report-kpi-val { color: #0f172a !important; }
-      .report-section, .report-kpi {
-        background: #f8fafc !important;
-        border: 1px solid #cbd5e1 !important;
-        color: #111 !important;
-      }
-      .report-section p, .report-section li { color: #1e293b !important; }
-      .modal-footer, .close-btn { display: none !important; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>純黑網格雙工作室三維可視化互動仿真平台 — 橫向空間對稱動力學與認知勢能井</title>
+<style>
+  :root {
+    --bg-black: #050507;
+    --panel-bg: rgba(12, 15, 22, 0.88);
+    --grid-line: rgba(0, 240, 255, 0.12);
+    --cyan: #00f0ff;
+    --amber: #ffb800;
+    --crimson: #ff3366;
+    --emerald: #00ff9d;
+    --text-main: #e6f1ff;
+    --text-dim: #8899b2;
+    --border-glow: rgba(0, 240, 255, 0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg-black);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border-glow);
+    background: rgba(5, 5, 7, 0.92);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 {
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    font-weight: 600;
+  }
+  header .badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    border-radius: 4px;
+    background: rgba(255, 184, 0, 0.08);
+  }
+  .dual-studio {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 20px 28px;
+    flex: 1;
+  }
+  .studio-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.06);
+  }
+  .studio-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .studio-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .studio-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: radial-gradient(circle at center, rgba(0, 240, 255, 0.05) 0%, rgba(5, 5, 7, 0.95) 80%);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .controls {
+    display: flex;
+    gap: 14px;
+    margin-top: 12px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .controls input[type="range"] {
+    flex: 1;
+    accent-color: var(--cyan);
+  }
+  .table-section {
+    padding: 0 28px 28px 28px;
+  }
+  .table-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    padding: 18px;
+    overflow-x: auto;
+  }
+  .table-card h2 {
+    font-size: 15px;
+    color: var(--cyan);
+    margin-bottom: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  th, td {
+    padding: 10px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  th {
+    background: rgba(0, 240, 255, 0.1);
+    color: #fff;
+    font-weight: 600;
+  }
+  td:first-child, th:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: var(--cyan);
+    background: rgba(0, 240, 255, 0.04);
+    white-space: nowrap;
+  }
+  tr.active-col td {
+    transition: background 0.2s;
+  }
+  #hover-tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    background: rgba(8, 11, 18, 0.96);
+    border: 1px solid var(--cyan);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), 0 0 15px rgba(0, 240, 255, 0.25);
+    border-radius: 8px;
+    padding: 12px 14px;
+    width: 310px;
+    display: none;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #hover-tooltip .tt-header {
+    font-weight: 700;
+    color: var(--amber);
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .tt-label {
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .tt-val {
+    color: #fff;
+    font-weight: 500;
+    text-align: right;
+  }
+  .legend-bar {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    margin-top: 8px;
+    color: var(--text-dim);
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+</style>
 </head>
 <body>
 
-  <!-- 頂部導航欄 -->
-  <header>
-    <div class="brand">
-      <h1>FFM—MBTI 人格動態演化雙工作室 3D 互動仿真與診斷平台</h1>
-      <span>基於全特質理論與統計物理雙表象平行驗證模型 · Master Equation Interactive Diagnostic System</span>
+<header>
+  <h1>純黑網格雙工作室三維可視化互動仿真平台 · 空間對稱動力學模型</h1>
+  <span class="badge">臨界慢化相變閾值 σ_c = 0.052 | 偏差率 &lt; 3%</span>
+</header>
+
+<div class="dual-studio">
+  <!-- Studio 1 -->
+  <div class="studio-card">
+    <div class="studio-header">
+      <div>
+        <div class="studio-title">工作室 I：橫向空間對稱認知勢能井與機率鏡像</div>
+        <div class="studio-sub">鼠標懸停檢視表 7.1 六大平行對照項即時動力學特徵</div>
+      </div>
+      <span style="font-size:12px; color:var(--cyan);">2D/2.5D 鏡像投影</span>
     </div>
-
-    <div class="studio-switcher">
-      <button id="btnStudioA" class="studio-btn active" onclick="switchStudio('A')">工作室 A：工程化落地工作室</button>
-      <button id="btnStudioB" class="studio-btn" onclick="switchStudio('B')">工作室 B：數理推演參數實驗室</button>
+    <div class="canvas-wrap" id="wrap1">
+      <canvas id="canvas1"></canvas>
     </div>
-
-    <div class="top-actions">
-      <button class="action-btn primary-report" onclick="openReportModal()">📋 一鍵生成診斷及評估報告單</button>
-      <button id="btnPinGhost" class="action-btn" onclick="toggleGhostBaseline()">📌 鎖定基準影子對照</button>
-      <button class="action-btn" onclick="exportSimulationCSV()">📥 匯出仿真數據 (CSV)</button>
-    </div>
-  </header>
-
-  <!-- 主體三欄佈局 -->
-  <main class="main-grid">
-
-    <!-- 左側控制面板：雙工作室切換 -->
-    <aside class="panel">
-      <!-- 工作室 A -->
-      <div id="studioAPanel">
-        <div class="panel-title">
-          <span>現實情境與人格配置</span>
-          <span class="panel-subtitle">零公式門檻模式</span>
-        </div>
-
-        <div class="control-group" style="margin-top:10px;">
-          <div class="control-header">
-            <span class="control-label">1. 日常 FFM 性格底色基準</span>
-            <span id="dispA_mu" class="control-val">均衡中性 (0.50)</span>
-          </div>
-          <input type="range" id="inA_mu" min="0.15" max="0.85" step="0.01" value="0.50" oninput="syncFromStudioA()" />
-          <div class="control-desc">極度謹慎內斂 (0.15) ↔ 高度外向開放 (0.85)</div>
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">2. 外部現實環境壓力情境</span>
-            <span id="dispA_env" class="control-val">常規日常辦公</span>
-          </div>
-          <div class="preset-grid">
-            <button class="preset-btn" onclick="setScenarioPreset('relax', this)">🌿 週末居家放鬆</button>
-            <button class="preset-btn active" onclick="setScenarioPreset('office', this)">💼 常規日常辦公</button>
-            <button class="preset-btn" onclick="setScenarioPreset('sprint', this)">🔥 高強度專案衝刺</button>
-            <button class="preset-btn" onclick="setScenarioPreset('crisis', this)">⚡ 極端突發變故</button>
-          </div>
-          <div class="control-desc">對應底層環境擾動強度 (E_env = σ² / 2)</div>
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">3. 個人情緒與自我調節習慣</span>
-            <span id="dispA_theta" class="control-val">穩健回彈型</span>
-          </div>
-          <input type="range" id="inA_theta" min="0.18" max="0.90" step="0.002" value="0.524" oninput="syncFromStudioA()" />
-          <div class="control-desc">易反覆糾結消化慢 (0.18) ↔ 極快冷靜復原 (0.90)</div>
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">4. 當下突發事件刺激偏離幅度</span>
-            <span id="dispA_s0" class="control-val">+0.30 (顯著情境偏離)</span>
-          </div>
-          <input type="range" id="inA_s0" min="-0.35" max="0.35" step="0.01" value="0.30" oninput="syncFromStudioA()" />
-          <div class="control-desc">負值代表向內傾/收縮偏離；正值代表向外傾/亢奮偏離</div>
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">典型實證人群與情境一鍵載入</span>
-          </div>
-          <div class="preset-grid">
-            <button class="preset-btn" onclick="loadCaseProfile('resilient')">🛡️ 高盡責高韌性型</button>
-            <button class="preset-btn" onclick="loadCaseProfile('sensitive')">🌊 高神經質敏感型</button>
-            <button class="preset-btn" onclick="loadCaseProfile('bayarea')">🌉 大灣區跨域切換</button>
-            <button class="preset-btn" onclick="loadCaseProfile('critical')">⚠️ 臨界慢化預警例</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 工作室 B -->
-      <div id="studioBPanel" class="hidden">
-        <div class="panel-title">
-          <span>7 項最原始獨立輸入參數</span>
-          <span class="panel-subtitle">Raw Primary Inputs</span>
-        </div>
-
-        <div class="control-group" style="margin-top:10px;">
-          <div class="control-header">
-            <span class="control-label">1. 長期特質吸引子基準 (μ)</span>
-            <span id="dispB_mu" class="control-val">0.50</span>
-          </div>
-          <input type="range" id="inB_mu" min="0.10" max="0.90" step="0.01" value="0.50" oninput="syncFromStudioB()" />
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">2. 初始瞬時偏好狀態 (S₀)</span>
-            <span id="dispB_s0" class="control-val">0.80</span>
-          </div>
-          <input type="range" id="inB_s0" min="0.05" max="0.95" step="0.01" value="0.80" oninput="syncFromStudioB()" />
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">3. 心理自我調節回復速率 (θ, d⁻¹)</span>
-            <span id="dispB_theta" class="control-val">0.524</span>
-          </div>
-          <input type="range" id="inB_theta" min="0.180" max="0.950" step="0.002" value="0.524" oninput="syncFromStudioB()" />
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">4. 環境隨機擾動振幅 (σ)</span>
-            <span id="dispB_sigma" class="control-val">0.183</span>
-          </div>
-          <input type="range" id="inB_sigma" min="0.080" max="0.450" step="0.001" value="0.183" oninput="syncFromStudioB()" />
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">5. 非線性臨界閾值係數 (α_crit)</span>
-            <span id="dispB_alpha" class="control-val">0.052</span>
-          </div>
-          <input type="range" id="inB_alpha" min="0.025" max="0.100" step="0.001" value="0.052" oninput="syncFromStudioB()" />
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">6. 觀測演化時間跨度 (T_max, 天)</span>
-            <span id="dispB_tmax" class="control-val">7.0</span>
-          </div>
-          <input type="range" id="inB_tmax" min="3.0" max="21.0" step="0.5" value="7.0" oninput="syncFromStudioB()" />
-        </div>
-
-        <div class="control-group">
-          <div class="control-header">
-            <span class="control-label">7. 蒙特卡洛仿真軌跡數 (N_paths)</span>
-            <span id="dispB_npaths" class="control-val">500</span>
-          </div>
-          <input type="range" id="inB_npaths" min="100" max="2000" step="100" value="500" oninput="syncFromStudioB()" />
-        </div>
-      </div>
-    </aside>
-
-    <!-- 中央舞台與標準化對照表 -->
-    <section class="center-stage">
-      <div class="stage-3d-wrapper">
-        <div class="stage-toolbar">
-          <div class="mode-tabs">
-            <button id="tabDensity" class="mode-tab active" onclick="setSurfaceMode('density')">🌌 時空機率演化曲面 P(S, t)</button>
-            <button id="tabPotential" class="mode-tab" onclick="setSurfaceMode('potential')">⛰️ 心理勢能地形曲面 V(S, t)</button>
-          </div>
-          <div class="mode-tabs">
-            <button class="mode-tab" onclick="setCameraView('iso')">3D 立體透視</button>
-            <button class="mode-tab" onclick="setCameraView('top')">等高線俯視</button>
-            <button class="mode-tab" onclick="setCameraView('side')">側面剖視</button>
-          </div>
-        </div>
-        <div id="plot3d"></div>
-      </div>
-
-      <div class="sub-charts-grid">
-        <div class="sub-chart-card">
-          <div id="plot2d_micro"></div>
-        </div>
-        <div class="sub-chart-card">
-          <div id="plot2d_macro"></div>
-        </div>
-      </div>
-
-      <!-- 實時區間定位與標準化評估對照表 -->
-      <div class="tables-container">
-        <div class="panel-title" style="margin-bottom:10px;">
-          <span>實時區間定位與標準化評估對照表</span>
-          <span class="panel-subtitle">自動高亮當前所處區間</span>
-        </div>
-
-        <div class="table-tabs">
-          <button class="table-tab-btn active" onclick="switchRefTable('resilience', this)">表 5.1：心理韌性分級評估表</button>
-          <button class="table-tab-btn" onclick="switchRefTable('env', this)">表 5.2：環境擾動三級預警表</button>
-          <button class="table-tab-btn" onclick="switchRefTable('cli', this)">表 5.3：認知負荷內耗評估表</button>
-          <button class="table-tab-btn" onclick="switchRefTable('scenario', this)">表 5.4：五大典型情境復原指導表</button>
-        </div>
-
-        <!-- 表 5.1 -->
-        <table id="tbl_resilience" class="ref-table">
-          <thead>
-            <tr>
-              <th>韌性等級</th>
-              <th>人格彈性係數 (θ_eff)</th>
-              <th>特徵半衰期 (τ_1/2)</th>
-              <th>復原緩衝週期 (2τ)</th>
-              <th>管理與冷卻期配置建議</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr id="res_row_1">
-              <td>一級：高剛性快回彈型</td>
-              <td>大於 0.600</td>
-              <td>小於 1.15 天</td>
-              <td>小於 2.30 天</td>
-              <td>適合高節奏或跨情境切換核心任務，常規休息即可復原</td>
-            </tr>
-            <tr id="res_row_2">
-              <td>二級：穩健彈性平衡型</td>
-              <td>0.450 至 0.600</td>
-              <td>1.15 至 1.54 天</td>
-              <td>2.30 至 3.08 天</td>
-              <td>適合常規團隊協作與階段性專案攻堅，高強度後建議緩衝 2 至 3 天</td>
-            </tr>
-            <tr id="res_row_3">
-              <td>三級：高敏感長滯後型</td>
-              <td>0.300 至 0.449</td>
-              <td>1.55 至 2.31 天</td>
-              <td>3.10 至 4.62 天</td>
-              <td>避免連續密集高壓疊加，高負荷後需配置不少於 4 天低干擾冷卻期</td>
-            </tr>
-            <tr id="res_row_4">
-              <td>四級：臨界慢化預警型</td>
-              <td>小於 0.300</td>
-              <td>大於 2.31 天</td>
-              <td>大於 4.62 天</td>
-              <td>立即中止高強度外部壓力輸入，並介入專業心理評估與認知行為干預</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <!-- 表 5.2 -->
-        <table id="tbl_env" class="ref-table hidden">
-          <thead>
-            <tr>
-              <th>預警分區</th>
-              <th>環境擾動強度 (E_env)</th>
-              <th>無量綱不變量 (Θ_inv)</th>
-              <th>系統動力學狀態判別</th>
-              <th>決策與干預響應標準</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr id="env_row_1">
-              <td>綠區：常規彈性適應區</td>
-              <td>小於等於 0.035</td>
-              <td>0.970 至 1.030</td>
-              <td>單穩態線性收斂成立，個體在非零波動半徑內維持正常動態穩態</td>
-              <td>維持常規工作與生活節奏，無需額外干預</td>
-            </tr>
-            <tr id="env_row_2">
-              <td>黃區：高壓亞穩態過渡區</td>
-              <td>0.036 至 0.052</td>
-              <td>0.850 至 0.969</td>
-              <td>瞬時偏好離散幅度顯著擴大，心理認知消耗升高但尚未突破彈性極限</td>
-              <td>啟動階段性壓力監測，適當降低環境刺激頻率並增加休整週期</td>
-            </tr>
-            <tr id="env_row_3">
-              <td>紅區：極端超載相變區</td>
-              <td>大於 0.052</td>
-              <td>小於 0.850</td>
-              <td>觸發臨界慢化效應，回彈速率斷崖下降，面臨底層特質基準偏移風險</td>
-              <td>觸發系統紅色預警，實施環境隔離減壓與針對性心理支持</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <!-- 表 5.3 -->
-        <table id="tbl_cli" class="ref-table hidden">
-          <thead>
-            <tr>
-              <th>認知負荷指數區間 (CLI)</th>
-              <th>心理內耗狀態</th>
-              <th>行為與情緒表現</th>
-              <th>日常調適與管理對策</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr id="cli_row_1">
-              <td>小於 0.035</td>
-              <td>低負荷舒適區</td>
-              <td>行為表現貼近長期本性基準，精力充沛且決策果斷</td>
-              <td>維持現有節奏，可適度承接挑戰性任務</td>
-            </tr>
-            <tr id="cli_row_2">
-              <td>0.035 至 0.065</td>
-              <td>中負荷適應區</td>
-              <td>出現可察覺的情境性格切換，偶發疲憊但能自我消化</td>
-              <td>保持規律作息，利用週末常規休整即可恢復</td>
-            </tr>
-            <tr id="cli_row_3">
-              <td>0.066 至 0.110</td>
-              <td>高負荷緊繃區</td>
-              <td>長期處於反偏好狀態，伴隨明顯的認知疲勞與情緒波動</td>
-              <td>減少非必要社交與多線任務，增加階段性獨處或放鬆時間</td>
-            </tr>
-            <tr id="cli_row_4">
-              <td>大於 0.110</td>
-              <td>超負荷耗竭區</td>
-              <td>自我調節機制瀕臨失穩，出現決策猶豫或情緒持續低落</td>
-              <td>立即啟動環境減壓與任務隔離，介入專業心理支持</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <!-- 表 5.4 -->
-        <table id="tbl_scenario" class="ref-table hidden">
-          <thead>
-            <tr>
-              <th>典型現實情境</th>
-              <th>環境擾動水平 (E_env)</th>
-              <th>常見 MBTI 偏好偏移方向</th>
-              <th>高韌性人群建議緩衝期</th>
-              <th>高敏感人群建議緩衝期</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr id="scn_row_5">
-              <td>常規日常辦公與學習</td>
-              <td>低水平 (≤0.020)</td>
-              <td>維持原生偏好微幅波動</td>
-              <td>無需額外緩衝</td>
-              <td>正常週末休整即可</td>
-            </tr>
-            <tr id="scn_row_1">
-              <td>公開演講與高壓答辯</td>
-              <td>中高水平 (0.021–0.032)</td>
-              <td>內傾 (I) 被迫轉向外傾 (E)</td>
-              <td>1.5 至 2.0 天</td>
-              <td>3.5 至 4.5 天</td>
-            </tr>
-            <tr id="scn_row_3">
-              <td>跨文化與陌生環境適應</td>
-              <td>中高水平 (0.021–0.032)</td>
-              <td>實感 (S) 被迫轉向直覺 (N)</td>
-              <td>2.0 天左右</td>
-              <td>4.0 至 5.0 天</td>
-            </tr>
-            <tr id="scn_row_2">
-              <td>突發危機與緊急排障</td>
-              <td>高水平 (&gt;0.032)</td>
-              <td>感知 (P) 被迫轉向判斷 (J)</td>
-              <td>2.0 至 2.5 天</td>
-              <td>4.5 至 5.5 天</td>
-            </tr>
-            <tr id="scn_row_4">
-              <td>高強度團隊衝突協調</td>
-              <td>高水平 (&gt;0.032)</td>
-              <td>思考 (T) 被迫轉向情感 (F)</td>
-              <td>2.0 至 3.0 天</td>
-              <td>5.0 天以上</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 右側三大核心指標與遙測 -->
-    <aside class="panel">
-      <div class="panel-title">
-        <span>三大核心量化指標與區間定位</span>
-        <span class="panel-subtitle">Core Diagnostics</span>
-      </div>
-
-      <div class="core-triad">
-        <div class="triad-card">
-          <div class="triad-info">
-            <span class="triad-name">1. 心理韌性（有效彈性係數 θ_eff）</span>
-            <span class="triad-formula">反映自我調節回復速率（含臨界慢化修正）</span>
-          </div>
-          <div class="triad-right">
-            <div id="out_thetaEff" class="triad-val">0.524 d⁻¹</div>
-            <span id="badge_resilience" class="triad-badge badge-green">二級：穩健彈性平衡型</span>
-          </div>
-        </div>
-
-        <div class="triad-card">
-          <div class="triad-info">
-            <span class="triad-name">2. 認知負荷指數（CLI = E_env / θ_eff）</span>
-            <span class="triad-formula">衡量環境壓力相對於個人承受力的負荷</span>
-          </div>
-          <div class="triad-right">
-            <div id="out_cli" class="triad-val">0.0321</div>
-            <span id="badge_cli" class="triad-badge badge-green">低負荷舒適區</span>
-          </div>
-        </div>
-
-        <div class="triad-card">
-          <div class="triad-info">
-            <span class="triad-name">3. 復原緩衝週期（T_buf = 2 × τ_1/2）</span>
-            <span class="triad-formula">特徵半衰期 <span id="out_tau_inline">1.32</span> 天（消退 75% 偏離所需）</span>
-          </div>
-          <div class="triad-right">
-            <div id="out_tbuf" class="triad-val">2.65 天</div>
-            <span id="badge_tbuf" class="triad-badge badge-amber">建議階段性緩衝</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="telemetry-grid">
-        <div class="metric-card">
-          <div class="metric-title">環境擾動強度 (E_env = σ²/2)</div>
-          <div id="out_Eenv" class="metric-value">0.0168</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-title">宏觀截面終態方差 (Var)</div>
-          <div id="out_var" class="metric-value">0.0321</div>
-        </div>
-      </div>
-
-      <div class="gauge-box">
-        <div class="metric-title">跨尺度無量綱不變量判據 (Θ_inv)</div>
-        <div id="out_ThetaInv" class="metric-value" style="font-size:1.35rem; color:#34d399; margin-top:4px;">1.001</div>
-        <div class="control-desc" style="margin-top:2px;">Θ_inv ≡ [ θ_micro · Var_macro(S) ] / E_env = 1</div>
-        <div class="gauge-bar-bg">
-          <div id="gaugeNeedle" class="gauge-needle"></div>
-        </div>
-        <div class="gauge-labels">
-          <span>0.60 (相變失穩)</span>
-          <span>1.00 (雙體系守恆)</span>
-          <span>1.40</span>
-        </div>
-        <div id="systemStatusBadge" class="status-badge status-normal">✅ 綠區：常規彈性適應區（平行驗證自洽）</div>
-      </div>
-
-      <div class="panel-title" style="margin-top:4px;">
-        <span>即時現象學診斷建議</span>
-      </div>
-      <div id="adviceBox" class="advice-box">
-        正在計算系統動力學參數與復原區間...
-      </div>
-    </aside>
-
-  </main>
-
-  <!-- 一鍵診斷報告彈窗 -->
-  <div id="reportModal" class="modal-overlay hidden" onclick="if (event.target === this) closeReportModal();">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>📋 FFM—MBTI 人格心理波動量化診斷及評估報告單</h2>
-        <button class="close-btn" onclick="closeReportModal()" aria-label="關閉">×</button>
-      </div>
-      <div id="reportContent"></div>
-      <div class="modal-footer">
-        <button id="btnCopyReport" class="action-btn" onclick="copyReportText()">📄 複製報告純文字</button>
-        <button class="action-btn primary-report" onclick="window.print()">🖨️ 列印 / 儲存為 PDF</button>
-        <button class="action-btn" onclick="closeReportModal()">關閉</button>
-      </div>
+    <div class="legend-bar">
+      <span><i class="dot" style="background:#ffb800;"></i>認知勢能代價 U(S)</span>
+      <span><i class="dot" style="background:#00f0ff;"></i>FFM 群體機率分佈 P(S)</span>
+      <span><i class="dot" style="background:#ff3366;"></i>極端失穩區 (±ΔS_max)</span>
     </div>
   </div>
 
-  <script>
-    const state = {
-      studio: 'A',
-      surfaceMode: 'density',
-      mu: 0.50,
-      s0: 0.80,
-      theta: 0.524,
-      sigma: 0.1833,
-      alphaCrit: 0.052,
-      tMax: 7.0,
-      nPaths: 500,
-      ghostSurface: null,
-      lastSimData: null,
-      diagSummary: {}
-    };
+  <!-- Studio 2 -->
+  <div class="studio-card">
+    <div class="studio-header">
+      <div>
+        <div class="studio-title">工作室 II：3D 勢能曲面動態粒子演化與回復力場</div>
+        <div class="studio-sub">雙擊或拖曳調整視角 · 鼠標懸停讀取表 7.1 空間節點狀態</div>
+      </div>
+      <span style="font-size:12px; color:var(--emerald);">3D 網格仿真引擎</span>
+    </div>
+    <div class="canvas-wrap" id="wrap2">
+      <canvas id="canvas2"></canvas>
+    </div>
+    <div class="controls">
+      <span>環境微擾強度 σ:</span>
+      <input type="range" id="noiseSlider" min="0.01" max="0.08" step="0.002" value="0.032">
+      <span id="noiseVal" style="color:var(--cyan); font-weight:600; width:46px;">0.032</span>
+    </div>
+  </div>
+</div>
 
-    function switchStudio(mode) {
-      state.studio = mode;
-      document.getElementById('btnStudioA').classList.toggle('active', mode === 'A');
-      document.getElementById('btnStudioB').classList.toggle('active', mode === 'B');
-      document.getElementById('studioAPanel').classList.toggle('hidden', mode !== 'A');
-      document.getElementById('studioBPanel').classList.toggle('hidden', mode !== 'B');
-      updateAll();
+<!-- Table 7.1 Reference -->
+<div class="table-section">
+  <div class="table-card">
+    <h2>表 7.1 瞬時偏好在不同空間位置的動力學特徵與心理意義對照表（隨鼠標位置同步高亮）</h2>
+    <table id="refTable">
+      <thead>
+        <tr>
+          <th>物理與心理指標</th>
+          <th data-col="0">負向極端端點<br>(S = μ − ΔS_max)</th>
+          <th data-col="1">負向常態波動<br>(S = μ − σ_eq)</th>
+          <th data-col="2">特質基準平衡點<br>(S = μ)</th>
+          <th data-col="3">正向常態波動<br>(S = μ + σ_eq)</th>
+          <th data-col="4">正向極端端點<br>(S = μ + ΔS_max)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>瞬時人格偏好（MBTI）</td>
+          <td data-col="0">負向極端偏離狀態</td>
+          <td data-col="1">負向適度偏離狀態</td>
+          <td data-col="2">與基準完全重合狀態</td>
+          <td data-col="3">正向適度偏離狀態</td>
+          <td data-col="4">正向極端偏離狀態</td>
+        </tr>
+        <tr>
+          <td>偏好偏離度</td>
+          <td data-col="0">負向最大 (−ΔS_max)</td>
+          <td data-col="1">負向適度偏離</td>
+          <td data-col="2">0（無偏離）</td>
+          <td data-col="3">正向適度偏離</td>
+          <td data-col="4">正向最大 (+ΔS_max)</td>
+        </tr>
+        <tr>
+          <td>FFM 特質分佈</td>
+          <td data-col="0">極低（左側分佈尾部）</td>
+          <td data-col="1">較高（核心分佈帶）</td>
+          <td data-col="2">最高（分佈峰頂）</td>
+          <td data-col="3">較高（核心分佈帶）</td>
+          <td data-col="4">極低（右側分佈尾部）</td>
+        </tr>
+        <tr>
+          <td>心理回復力</td>
+          <td data-col="0">最大（強烈拉向中心）</td>
+          <td data-col="1">溫和（與偏離成正比）</td>
+          <td data-col="2">0（無拉扯）</td>
+          <td data-col="3">溫和（與偏離成正比）</td>
+          <td data-col="4">最大（強烈拉向中心）</td>
+        </tr>
+        <tr>
+          <td>認知勢能代價</td>
+          <td data-col="0">最高（高度消耗）</td>
+          <td data-col="1">適中（可持續承受）</td>
+          <td data-col="2">最低（0）</td>
+          <td data-col="3">適中（可持續承受）</td>
+          <td data-col="4">最高（高度消耗）</td>
+        </tr>
+        <tr>
+          <td>大腦能耗與行為意義</td>
+          <td data-col="0">強行壓抑退縮，卸壓後強烈回彈</td>
+          <td data-col="1">真實環境下的負向動態穩態</td>
+          <td data-col="2">大腦最省力的基準習慣狀態</td>
+          <td data-col="3">真實環境下的正向動態穩態</td>
+          <td data-col="4">強行扮演冒險，認知疲勞達頂峰</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Unified Rich Tooltip -->
+<div id="hover-tooltip">
+  <div class="tt-header">
+    <span id="tt-zone-title">特質基準平衡點 (S = μ)</span>
+    <span id="tt-s-val" style="color:var(--cyan);">S = 0.00</span>
+  </div>
+  <div class="tt-row"><span class="tt-label">瞬時人格偏好（MBTI）：</span><span class="tt-val" id="tt-mbti">與基準完全重合狀態</span></div>
+  <div class="tt-row"><span class="tt-label">偏好偏離度：</span><span class="tt-val" id="tt-dev">0（無偏離）</span></div>
+  <div class="tt-row"><span class="tt-label">FFM 特質分佈：</span><span class="tt-val" id="tt-ffm">最高（分佈峰頂）</span></div>
+  <div class="tt-row"><span class="tt-label">心理回復力：</span><span class="tt-val" id="tt-force">0（無拉扯）</span></div>
+  <div class="tt-row"><span class="tt-label">認知勢能代價：</span><span class="tt-val" id="tt-pot">最低（0）</span></div>
+  <div class="tt-row"><span class="tt-label">大腦能耗與行為意義：</span><span class="tt-val" id="tt-meaning" style="color:var(--emerald);">大腦最省力的基準習慣狀態</span></div>
+</div>
+
+<script>
+const ZONES = [
+  {
+    col: 0,
+    title: "負向極端端點 (S = μ − ΔS_max)",
+    mbti: "負向極端偏離狀態",
+    dev: "負向最大 (−ΔS_max)",
+    ffm: "極低（左側分佈尾部）",
+    force: "最大（強烈拉向中心）",
+    pot: "最高（高度消耗）",
+    meaning: "強行壓抑退縮，卸壓後強烈回彈",
+    color: "#ff3366"
+  },
+  {
+    col: 1,
+    title: "負向常態波動 (S = μ − σ_eq)",
+    mbti: "負向適度偏離狀態",
+    dev: "負向適度偏離",
+    ffm: "較高（核心分佈帶）",
+    force: "溫和（與偏離成正比）",
+    pot: "適中（可持續承受）",
+    meaning: "真實環境下的負向動態穩態",
+    color: "#00f0ff"
+  },
+  {
+    col: 2,
+    title: "特質基準平衡點 (S = μ)",
+    mbti: "與基準完全重合狀態",
+    dev: "0（無偏離）",
+    ffm: "最高（分佈峰頂）",
+    force: "0（無拉扯）",
+    pot: "最低（0）",
+    meaning: "大腦最省力的基準習慣狀態",
+    color: "#00ff9d"
+  },
+  {
+    col: 3,
+    title: "正向常態波動 (S = μ + σ_eq)",
+    mbti: "正向適度偏離狀態",
+    dev: "正向適度偏離",
+    ffm: "較高（核心分佈帶）",
+    force: "溫和（與偏離成正比）",
+    pot: "適中（可持續承受）",
+    meaning: "真實環境下的正向動態穩態",
+    color: "#00f0ff"
+  },
+  {
+    col: 4,
+    title: "正向極端端點 (S = μ + ΔS_max)",
+    mbti: "正向極端偏離狀態",
+    dev: "正向最大 (+ΔS_max)",
+    ffm: "極低（右側分佈尾部）",
+    force: "最大（強烈拉向中心）",
+    pot: "最高（高度消耗）",
+    meaning: "強行扮演冒險，認知疲勞達頂峰",
+    color: "#ff3366"
+  }
+];
+
+function getZoneByNormalizedS(s) {
+  if (s <= -1.45) return ZONES[0];
+  if (s <= -0.35) return ZONES[1];
+  if (s < 0.35) return ZONES[2];
+  if (s < 1.45) return ZONES[3];
+  return ZONES[4];
+}
+
+const tooltip = document.getElementById("hover-tooltip");
+function showTooltip(e, s) {
+  const z = getZoneByNormalizedS(s);
+  const uVal = (0.5 * s * s).toFixed(2);
+  const pVal = Math.exp(-0.5 * s * s).toFixed(2);
+  const fVal = (-s).toFixed(2);
+
+  document.getElementById("tt-zone-title").textContent = z.title;
+  document.getElementById("tt-zone-title").style.color = z.color;
+  document.getElementById("tt-s-val").textContent = `S = ${s >= 0 ? "+" : ""}${s.toFixed(2)}`;
+  document.getElementById("tt-mbti").textContent = z.mbti;
+  document.getElementById("tt-dev").textContent = `${z.dev} (${s >= 0 ? "+" : ""}${s.toFixed(2)}σ)`;
+  document.getElementById("tt-ffm").textContent = `${z.ffm} [P=${pVal}]`;
+  document.getElementById("tt-force").textContent = `${z.force} [F=${fVal}]`;
+  document.getElementById("tt-pot").textContent = `${z.pot} [U=${uVal}]`;
+  document.getElementById("tt-meaning").textContent = z.meaning;
+
+  tooltip.style.display = "block";
+  const pad = 16;
+  let left = e.clientX + pad;
+  let top = e.clientY + pad;
+  if (left + 320 > window.innerWidth) left = e.clientX - 320 - pad;
+  if (top + 220 > window.innerHeight) top = e.clientY - 220 - pad;
+  tooltip.style.left = left + "px";
+  tooltip.style.top = top + "px";
+
+  // Highlight matching table column
+  document.querySelectorAll("#refTable th, #refTable td").forEach(cell => {
+    if (cell.dataset.col !== undefined) {
+      cell.style.background = Number(cell.dataset.col) === z.col
+        ? "rgba(0, 240, 255, 0.16)"
+        : "";
     }
-
-    function switchRefTable(tblName, btn) {
-      document.querySelectorAll('.table-tab-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      ['resilience', 'env', 'cli', 'scenario'].forEach(name => {
-        document.getElementById('tbl_' + name).classList.toggle('hidden', name !== tblName);
-      });
-    }
-
-    function setSurfaceMode(mode) {
-      state.surfaceMode = mode;
-      document.getElementById('tabDensity').classList.toggle('active', mode === 'density');
-      document.getElementById('tabPotential').classList.toggle('active', mode === 'potential');
-      updateAll();
-    }
-
-    function setCameraView(view) {
-      if (typeof Plotly === 'undefined') return;
-      let eye = { x: 1.55, y: -1.65, z: 1.15 };
-      if (view === 'top') eye = { x: 0.01, y: -0.01, z: 2.4 };
-      if (view === 'side') eye = { x: 2.3, y: 0.0, z: 0.25 };
-      Plotly.relayout('plot3d', { 'scene.camera.eye': eye });
-    }
-
-    function setScenarioPreset(type, btn) {
-      document.querySelectorAll('#studioAPanel .control-group:nth-of-type(2) .preset-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      const map = {
-        relax:  { sigma: 0.140, label: '週末居家放鬆' },
-        office: { sigma: 0.183, label: '常規日常辦公' },
-        sprint: { sigma: 0.245, label: '高強度專案衝刺' },
-        crisis: { sigma: 0.345, label: '極端突發變故' }
-      };
-      state.sigma = map[type].sigma;
-      document.getElementById('dispA_env').innerText = map[type].label;
-      syncBInputsFromState();
-      updateAll();
-    }
-
-    function loadCaseProfile(profile) {
-      if (profile === 'resilient') {
-        state.mu = 0.62; state.theta = 0.684; state.sigma = 0.183; state.s0 = 0.88;
-        document.getElementById('dispA_env').innerText = '常規日常辦公';
-      } else if (profile === 'sensitive') {
-        state.mu = 0.42; state.theta = 0.312; state.sigma = 0.210; state.s0 = 0.76;
-        document.getElementById('dispA_env').innerText = '中高壓社交情境';
-      } else if (profile === 'bayarea') {
-        state.mu = 0.55; state.theta = 0.486; state.sigma = 0.240; state.s0 = 0.85;
-        document.getElementById('dispA_env').innerText = '跨域高節奏切換';
-      } else if (profile === 'critical') {
-        state.mu = 0.50; state.theta = 0.430; state.sigma = 0.355; state.s0 = 0.88;
-        document.getElementById('dispA_env').innerText = '極端高壓超載預警';
-      }
-      syncAInputsFromState();
-      syncBInputsFromState();
-      updateAll();
-    }
-
-    function syncFromStudioA() {
-      state.mu = parseFloat(document.getElementById('inA_mu').value);
-      state.theta = parseFloat(document.getElementById('inA_theta').value);
-      const dev = parseFloat(document.getElementById('inA_s0').value);
-      state.s0 = Math.max(0.05, Math.min(0.95, state.mu + dev));
-
-      document.getElementById('dispA_mu').innerText =
-        state.mu < 0.38 ? `謹慎內斂型 (${state.mu.toFixed(2)})` :
-        state.mu > 0.62 ? `外向開放型 (${state.mu.toFixed(2)})` : `均衡中性 (${state.mu.toFixed(2)})`;
-
-      document.getElementById('dispA_theta').innerText =
-        state.theta < 0.38 ? '高敏感易內耗型' :
-        state.theta > 0.62 ? '高剛性快回彈型' : '穩健回彈型';
-
-      document.getElementById('dispA_s0').innerText =
-        `${dev >= 0 ? '+' : ''}${dev.toFixed(2)} (${Math.abs(dev) > 0.2 ? '顯著情境偏離' : '輕度日常波動'})`;
-
-      syncBInputsFromState();
-      updateAll();
-    }
-
-    function syncFromStudioB() {
-      state.mu = parseFloat(document.getElementById('inB_mu').value);
-      state.s0 = parseFloat(document.getElementById('inB_s0').value);
-      state.theta = parseFloat(document.getElementById('inB_theta').value);
-      state.sigma = parseFloat(document.getElementById('inB_sigma').value);
-      state.alphaCrit = parseFloat(document.getElementById('inB_alpha').value);
-      state.tMax = parseFloat(document.getElementById('inB_tmax').value);
-      state.nPaths = parseInt(document.getElementById('inB_npaths').value, 10);
-
-      document.getElementById('dispB_mu').innerText = state.mu.toFixed(2);
-      document.getElementById('dispB_s0').innerText = state.s0.toFixed(2);
-      document.getElementById('dispB_theta').innerText = state.theta.toFixed(3);
-      document.getElementById('dispB_sigma').innerText = state.sigma.toFixed(3);
-      document.getElementById('dispB_alpha').innerText = state.alphaCrit.toFixed(3);
-      document.getElementById('dispB_tmax').innerText = state.tMax.toFixed(1);
-      document.getElementById('dispB_npaths').innerText = state.nPaths;
-
-      syncAInputsFromState();
-      updateAll();
-    }
-
-    function syncAInputsFromState() {
-      document.getElementById('inA_mu').value = state.mu;
-      document.getElementById('inA_theta').value = state.theta;
-      const dev = Math.max(-0.35, Math.min(0.35, state.s0 - state.mu));
-      document.getElementById('inA_s0').value = dev.toFixed(2);
-      document.getElementById('dispA_mu').innerText = `基準 (${state.mu.toFixed(2)})`;
-      document.getElementById('dispA_theta').innerText = `彈性 (${state.theta.toFixed(2)})`;
-      document.getElementById('dispA_s0').innerText = `${dev >= 0 ? '+' : ''}${dev.toFixed(2)}`;
-    }
-
-    function syncBInputsFromState() {
-      document.getElementById('inB_mu').value = state.mu;
-      document.getElementById('inB_s0').value = state.s0;
-      document.getElementById('inB_theta').value = state.theta;
-      document.getElementById('inB_sigma').value = state.sigma;
-      document.getElementById('inB_alpha').value = state.alphaCrit;
-      document.getElementById('inB_tmax').value = state.tMax;
-      document.getElementById('inB_npaths').value = state.nPaths;
-
-      document.getElementById('dispB_mu').innerText = state.mu.toFixed(2);
-      document.getElementById('dispB_s0').innerText = state.s0.toFixed(2);
-      document.getElementById('dispB_theta').innerText = state.theta.toFixed(3);
-      document.getElementById('dispB_sigma').innerText = state.sigma.toFixed(3);
-      document.getElementById('dispB_alpha').innerText = state.alphaCrit.toFixed(3);
-      document.getElementById('dispB_tmax').innerText = state.tMax.toFixed(1);
-      document.getElementById('dispB_npaths').innerText = state.nPaths;
-    }
-
-    function toggleGhostBaseline() {
-      const btn = document.getElementById('btnPinGhost');
-      if (state.ghostSurface) {
-        state.ghostSurface = null;
-        btn.classList.remove('pinned');
-        btn.innerText = '📌 鎖定基準影子對照';
-      } else if (state.lastSimData && state.lastSimData.surfaceTrace) {
-        state.ghostSurface = JSON.parse(JSON.stringify(state.lastSimData.surfaceTrace));
-        state.ghostSurface.name = '基準影子對照曲面';
-        state.ghostSurface.opacity = 0.25;
-        state.ghostSurface.showscale = false;
-        state.ghostSurface.colorscale = [[0, '#94a3b8'], [1, '#e2e8f0']];
-        btn.classList.add('pinned');
-        btn.innerText = '❌ 清除基準影子對照';
-      }
-      updateAll();
-    }
-
-    function randn() {
-      let u = 0, v = 0;
-      while (u === 0) u = Math.random();
-      while (v === 0) v = Math.random();
-      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-    }
-
-    function runSimulation() {
-      const { mu, s0, theta, sigma, alphaCrit, tMax, nPaths } = state;
-      const E_env = 0.5 * sigma * sigma;
-
-      let thetaEff = theta;
-      if (E_env > alphaCrit) {
-        const excess = (E_env - alphaCrit) / alphaCrit;
-        thetaEff = theta * Math.max(0.35, 1.0 - 0.65 * Math.tanh(excess * 1.8));
-      }
-
-      const tauHalf = Math.log(2) / thetaEff;
-      const tBuf = 2.0 * tauHalf;
-      const cli = E_env / thetaEff;
-
-      const nS = 55, nT = 45;
-      const sArr = Array.from({ length: nS }, (_, i) => 0.05 + (0.90 * i) / (nS - 1));
-      const tArr = Array.from({ length: nT }, (_, j) => 0.08 + ((tMax - 0.08) * j) / (nT - 1));
-
-      const zMatrix = [];
-      for (let j = 0; j < nT; j++) {
-        const t = tArr[j];
-        const row = [];
-        const meanT = mu + (s0 - mu) * Math.exp(-thetaEff * t);
-        const varT = Math.max(1e-4, (E_env / thetaEff) * (1 - Math.exp(-2 * thetaEff * t)));
-        for (let i = 0; i < nS; i++) {
-          const s = sArr[i];
-          if (state.surfaceMode === 'density') {
-            const p = (1.0 / Math.sqrt(2 * Math.PI * varT)) * Math.exp(-Math.pow(s - meanT, 2) / (2 * varT));
-            row.push(p);
-          } else {
-            const dev = s - mu;
-            let vVal;
-            if (E_env <= alphaCrit) {
-              vVal = 0.5 * thetaEff * dev * dev;
-            } else {
-              const ratio = (E_env - alphaCrit) / alphaCrit;
-              vVal = 0.5 * thetaEff * (1 - 0.7 * Math.min(1.2, ratio)) * dev * dev + 1.8 * Math.pow(dev, 4);
-            }
-            row.push(vVal);
-          }
-        }
-        zMatrix.push(row);
-      }
-
-      const dt = 0.1;
-      const steps = Math.floor(tMax / dt);
-      const tSim = Array.from({ length: steps + 1 }, (_, k) => +(k * dt).toFixed(2));
-      const samplePath1 = [s0];
-      const samplePath2 = [s0];
-      const samplePath3 = [s0];
-      const finalStates = [];
-
-      for (let p = 0; p < nPaths; p++) {
-        let curS = s0;
-        for (let k = 1; k <= steps; k++) {
-          let drift;
-          if (E_env <= alphaCrit) {
-            drift = thetaEff * (mu - curS);
-          } else {
-            drift = thetaEff * (mu - curS) - 0.8 * Math.pow(curS - mu, 3);
-          }
-          curS = curS + drift * dt + sigma * Math.sqrt(dt) * randn();
-          curS = Math.max(0.02, Math.min(0.98, curS));
-          if (p === 0) samplePath1.push(curS);
-          if (p === 1) samplePath2.push(curS);
-          if (p === 2) samplePath3.push(curS);
-        }
-        finalStates.push(curS);
-      }
-
-      const meanFinal = finalStates.reduce((a, b) => a + b, 0) / nPaths;
-      const varMacro = finalStates.reduce((acc, val) => acc + Math.pow(val - meanFinal, 2), 0) / nPaths;
-      const ThetaInv = (thetaEff * varMacro) / Math.max(1e-8, E_env);
-
-      return {
-        sArr, tArr, zMatrix,
-        tSim, samplePath1, samplePath2, samplePath3, finalStates, meanFinal,
-        E_env, thetaEff, tauHalf, tBuf, cli, varMacro, ThetaInv
-      };
-    }
-
-    function clearTableHighlights() {
-      document.querySelectorAll('.ref-table tr').forEach(tr => {
-        tr.classList.remove('row-active-green', 'row-active-amber', 'row-active-red');
-        const tag = tr.querySelector('.active-tag');
-        if (tag) tag.remove();
-      });
-    }
-
-    function highlightTableRow(rowId, colorClass) {
-      const tr = document.getElementById(rowId);
-      if (!tr) return;
-      tr.classList.add(colorClass);
-      const firstTd = tr.querySelector('td');
-      if (firstTd && !firstTd.querySelector('.active-tag')) {
-        const span = document.createElement('span');
-        span.className = 'active-tag';
-        span.innerText = '◀ 當前所處區間';
-        firstTd.appendChild(span);
-      }
-    }
-
-    function renderPlots(sim) {
-      if (typeof Plotly === 'undefined') {
-        const fallbackMsg = '<div class="cdn-fallback">圖表引擎（Plotly.js）未能從 CDN 載入。請確認網路連線後重新整理頁面，左側參數與右側診斷對照表仍可正常即時互動運算。</div>';
-        document.getElementById('plot3d').innerHTML = fallbackMsg;
-        document.getElementById('plot2d_micro').innerHTML = fallbackMsg;
-        document.getElementById('plot2d_macro').innerHTML = fallbackMsg;
-        return;
-      }
-
-      const isDensity = state.surfaceMode === 'density';
-      const surfaceTrace = {
-        type: 'surface',
-        x: sim.sArr,
-        y: sim.tArr,
-        z: sim.zMatrix,
-        name: isDensity ? '機率密度 P(S,t)' : '心理勢能 V(S,t)',
-        colorscale: isDensity ? 'Viridis' : 'Plasma',
-        opacity: 0.94,
-        colorbar: {
-          title: isDensity ? 'P(S,t)' : 'V(S,t)',
-          titlefont: { color: '#cbd5e1', size: 11 },
-          tickfont: { color: '#94a3b8', size: 10 },
-          thickness: 12,
-          len: 0.72
-        }
-      };
-
-      const traces3d = [surfaceTrace];
-      if (state.ghostSurface) {
-        traces3d.push(state.ghostSurface);
-      }
-
-      const layout3d = {
-        title: {
-          text: isDensity ? '時空機率演化曲面 P(S, t) — Fokker-Planck 演化' : '心理勢能地形曲面 V(S, t) — 雙阱/單阱相變景觀',
-          font: { color: '#e2e8f0', size: 13 }
-        },
-        paper_bgcolor: '#030407',
-        plot_bgcolor: '#030407',
-        margin: { l: 0, r: 0, b: 0, t: 36 },
-        scene: {
-          xaxis: { title: '瞬時狀態 S', color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.12)' },
-          yaxis: { title: '時間 t (天)', color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.12)' },
-          zaxis: { title: isDensity ? 'P(S,t)' : 'V(S,t)', color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.12)' },
-          camera: { eye: { x: 1.55, y: -1.65, z: 1.15 } },
-          bgcolor: '#030407'
-        }
-      };
-
-      Plotly.react('plot3d', traces3d, layout3d, { responsive: true, displaylogo: false });
-
-      // 儲存最新曲面供影子對照與 CSV 匯出
-      state.lastSimData = { sim, surfaceTrace };
-
-      // 2D 微觀隨機軌跡
-      const meanCurve = sim.tSim.map(t => state.mu + (state.s0 - state.mu) * Math.exp(-sim.thetaEff * t));
-      const muLine = sim.tSim.map(() => state.mu);
-
-      Plotly.react('plot2d_micro', [
-        { x: sim.tSim, y: sim.samplePath1, type: 'scatter', mode: 'lines', name: '軌跡 1', line: { color: '#38bdf8', width: 1.5 } },
-        { x: sim.tSim, y: sim.samplePath2, type: 'scatter', mode: 'lines', name: '軌跡 2', line: { color: '#c084fc', width: 1.3 }, opacity: 0.78 },
-        { x: sim.tSim, y: sim.samplePath3, type: 'scatter', mode: 'lines', name: '軌跡 3', line: { color: '#fbbf24', width: 1.1 }, opacity: 0.6 },
-        { x: sim.tSim, y: meanCurve, type: 'scatter', mode: 'lines', name: '理論期望曲線', line: { color: '#34d399', width: 2, dash: 'dash' } },
-        { x: sim.tSim, y: muLine, type: 'scatter', mode: 'lines', name: '特質基準 μ', line: { color: '#94a3b8', width: 1, dash: 'dot' } }
-      ], {
-        title: { text: '微觀隨機演化軌跡 (Langevin SDE)', font: { color: '#e2e8f0', size: 12 } },
-        paper_bgcolor: 'transparent',
-        plot_bgcolor: 'rgba(0,0,0,0.2)',
-        margin: { l: 42, r: 12, t: 32, b: 36 },
-        xaxis: { title: '時間 t (天)', color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.08)' },
-        yaxis: { title: '狀態 S(t)', range: [0, 1], color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.08)' },
-        legend: { orientation: 'h', y: -0.28, font: { color: '#cbd5e1', size: 9 } }
-      }, { responsive: true, displaylogo: false });
-
-      // 2D 宏觀終態分佈直方圖 + 理論穩態高斯曲線
-      const theoVar = Math.max(1e-4, sim.E_env / sim.thetaEff);
-      const xTheo = Array.from({ length: 60 }, (_, i) => 0.02 + (0.96 * i) / 59);
-      const yTheo = xTheo.map(x => (1 / Math.sqrt(2 * Math.PI * theoVar)) * Math.exp(-Math.pow(x - state.mu, 2) / (2 * theoVar)));
-
-      Plotly.react('plot2d_macro', [
-        {
-          x: sim.finalStates,
-          type: 'histogram',
-          histnorm: 'probability density',
-          name: `終態樣本 (N=${state.nPaths})`,
-          marker: { color: 'rgba(56, 189, 248, 0.55)', line: { color: '#38bdf8', width: 1 } },
-          nbinsx: 24
-        },
-        {
-          x: xTheo,
-          y: yTheo,
-          type: 'scatter',
-          mode: 'lines',
-          name: '理論穩態分佈',
-          line: { color: '#34d399', width: 2.2 }
-        }
-      ], {
-        title: { text: `宏觀終態分佈 (t = ${state.tMax.toFixed(1)} 天)`, font: { color: '#e2e8f0', size: 12 } },
-        paper_bgcolor: 'transparent',
-        plot_bgcolor: 'rgba(0,0,0,0.2)',
-        margin: { l: 42, r: 12, t: 32, b: 36 },
-        xaxis: { title: '終態 S(T)', range: [0, 1], color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.08)' },
-        yaxis: { title: '機率密度', color: '#94a3b8', gridcolor: 'rgba(255,255,255,0.08)' },
-        legend: { orientation: 'h', y: -0.28, font: { color: '#cbd5e1', size: 9 } }
-      }, { responsive: true, displaylogo: false });
-    }
-
-    function updateAll() {
-      const sim = runSimulation();
-      clearTableHighlights();
-
-      // 1. 心理韌性等級判定
-      let resLevel = '', resClass = 'badge-green', resRow = 'res_row_2', resRowColor = 'row-active-green', resAdvice = '';
-      if (sim.thetaEff > 0.600) {
-        resLevel = '一級：高剛性快回彈型'; resClass = 'badge-green'; resRow = 'res_row_1'; resRowColor = 'row-active-green';
-        resAdvice = '適合承擔高節奏或跨情境切換的核心任務，常規休息即可復原。';
-      } else if (sim.thetaEff >= 0.450) {
-        resLevel = '二級：穩健彈性平衡型'; resClass = 'badge-green'; resRow = 'res_row_2'; resRowColor = 'row-active-green';
-        resAdvice = '適合常規團隊協作與階段性專案攻堅，高強度任務後建議緩衝 2 至 3 天。';
-      } else if (sim.thetaEff >= 0.300) {
-        resLevel = '三級：高敏感長滯後型'; resClass = 'badge-amber'; resRow = 'res_row_3'; resRowColor = 'row-active-amber';
-        resAdvice = '避免連續密集的高壓任務疊加，高負荷後需配置不少於 4 天的低干擾冷卻期。';
-      } else {
-        resLevel = '四級：臨界慢化預警型'; resClass = 'badge-red'; resRow = 'res_row_4'; resRowColor = 'row-active-red';
-        resAdvice = '立即中止高強度外部壓力輸入，並介入專業心理評估與認知行為干預。';
-      }
-      highlightTableRow(resRow, resRowColor);
-
-      // 2. 認知負荷指數區間判定
-      let cliLevel = '', cliClass = 'badge-green', cliRow = 'cli_row_1', cliRowColor = 'row-active-green', cliAdvice = '';
-      if (sim.cli < 0.035) {
-        cliLevel = '低負荷舒適區'; cliClass = 'badge-green'; cliRow = 'cli_row_1'; cliRowColor = 'row-active-green';
-        cliAdvice = '行為表現貼近長期本性基準，精力充沛且決策果斷，可適度承接挑戰性任務。';
-      } else if (sim.cli <= 0.065) {
-        cliLevel = '中負荷適應區'; cliClass = 'badge-green'; cliRow = 'cli_row_2'; cliRowColor = 'row-active-green';
-        cliAdvice = '出現可察覺的情境性格切換，偶發疲憊但能自我消化，利用週末常規休整即可恢復。';
-      } else if (sim.cli <= 0.110) {
-        cliLevel = '高負荷緊繃區'; cliClass = 'badge-amber'; cliRow = 'cli_row_3'; cliRowColor = 'row-active-amber';
-        cliAdvice = '長期處於反偏好狀態，伴隨明顯認知疲勞，建議減少非必要社交與多線任務並增加放鬆時間。';
-      } else {
-        cliLevel = '超負荷耗竭區'; cliClass = 'badge-red'; cliRow = 'cli_row_4'; cliRowColor = 'row-active-red';
-        cliAdvice = '自我調節機制瀕臨失穩，出現決策猶豫或情緒持續低落，需立即啟動環境減壓與任務隔離。';
-      }
-      highlightTableRow(cliRow, cliRowColor);
-
-      // 3. 環境擾動強度分區判定
-      let envZone = '', envRow = 'env_row_1', envRowColor = 'row-active-green', envAdvice = '';
-      if (sim.E_env <= 0.035 && sim.ThetaInv >= 0.85) {
-        envZone = '綠區：常規彈性適應區'; envRow = 'env_row_1'; envRowColor = 'row-active-green';
-        envAdvice = '單穩態線性收斂成立，維持常規工作與生活節奏，無需額外干預。';
-      } else if (sim.E_env <= state.alphaCrit && sim.ThetaInv >= 0.85) {
-        envZone = '黃區：高壓亞穩態過渡區'; envRow = 'env_row_2'; envRowColor = 'row-active-amber';
-        envAdvice = '瞬時偏好離散幅度顯著擴大，啟動階段性壓力監測，適當降低環境刺激頻率。';
-      } else {
-        envZone = '紅區：極端超載相變區'; envRow = 'env_row_3'; envRowColor = 'row-active-red';
-        envAdvice = '觸發臨界慢化效應，回彈速率斷崖下降，面臨底層特質基準偏移風險，實施環境隔離減壓。';
-      }
-      highlightTableRow(envRow, envRowColor);
-
-      // 4. 情境表聯動高亮
-      let scenarioLabel = '';
-      if (sim.E_env <= 0.020) {
-        highlightTableRow('scn_row_5', 'row-active-green');
-        scenarioLabel = '常規日常辦公與學習（低水平擾動）';
-      } else if (sim.E_env <= 0.032) {
-        highlightTableRow('scn_row_1', 'row-active-amber');
-        highlightTableRow('scn_row_3', 'row-active-amber');
-        scenarioLabel = '公開演講與高壓答辯 / 跨文化與陌生環境適應（中高水平擾動）';
-      } else {
-        highlightTableRow('scn_row_2', 'row-active-red');
-        highlightTableRow('scn_row_4', 'row-active-red');
-        scenarioLabel = '突發危機與緊急排障 / 高強度團隊衝突協調（高水平擾動）';
-      }
-
-      // 更新右側三大核心指標顯示
-      document.getElementById('out_thetaEff').innerText = `${sim.thetaEff.toFixed(3)} d⁻¹`;
-      const bRes = document.getElementById('badge_resilience');
-      bRes.innerText = resLevel;
-      bRes.className = `triad-badge ${resClass}`;
-
-      document.getElementById('out_cli').innerText = sim.cli.toFixed(4);
-      const bCli = document.getElementById('badge_cli');
-      bCli.innerText = cliLevel;
-      bCli.className = `triad-badge ${cliClass}`;
-
-      document.getElementById('out_tau_inline').innerText = sim.tauHalf.toFixed(2);
-      document.getElementById('out_tbuf').innerText = `${sim.tBuf.toFixed(2)} 天`;
-      const bTbuf = document.getElementById('badge_tbuf');
-      const tbufBadgeText = sim.tBuf > 4.0 ? '需長週期深度休整' : sim.tBuf > 2.5 ? '建議階段性緩衝' : '常規休整即可復原';
-      bTbuf.innerText = tbufBadgeText;
-      bTbuf.className = `triad-badge ${sim.tBuf > 4.0 ? 'badge-red' : sim.tBuf > 2.5 ? 'badge-amber' : 'badge-green'}`;
-
-      document.getElementById('out_Eenv').innerText = sim.E_env.toFixed(4);
-      document.getElementById('out_var').innerText = sim.varMacro.toFixed(4);
-
-      const thetaInvEl = document.getElementById('out_ThetaInv');
-      thetaInvEl.innerText = sim.ThetaInv.toFixed(3);
-      const pct = Math.max(4, Math.min(96, ((sim.ThetaInv - 0.60) / 0.80) * 100));
-      document.getElementById('gaugeNeedle').style.left = `${pct}%`;
-
-      const badge = document.getElementById('systemStatusBadge');
-      const advice = document.getElementById('adviceBox');
-
-      if (envRow === 'env_row_3') {
-        thetaInvEl.style.color = '#f87171';
-        badge.className = 'status-badge status-danger';
-        badge.innerText = `🚨 ${envZone}（臨界慢化預警）`;
-      } else if (envRow === 'env_row_2') {
-        thetaInvEl.style.color = '#fbbf24';
-        badge.className = 'status-badge status-warning';
-        badge.innerText = `⚠️ ${envZone}`;
-      } else {
-        thetaInvEl.style.color = '#34d399';
-        badge.className = 'status-badge status-normal';
-        badge.innerText = `✅ ${envZone}（平行驗證自洽）`;
-      }
-
-      advice.innerHTML = `<strong>綜合診斷：</strong>個體屬於「${resLevel}」，當前處於「${cliLevel}」與「${envZone}」。特徵半衰期為 <strong>${sim.tauHalf.toFixed(2)} 天</strong>，建議完全復原緩衝週期為 <strong>${sim.tBuf.toFixed(2)} 天</strong>。${resAdvice}`;
-
-      state.diagSummary = {
-        timestamp: new Date().toLocaleString('zh-Hant'),
-        mu: state.mu.toFixed(2),
-        s0: state.s0.toFixed(2),
-        dev: (state.s0 - state.mu >= 0 ? '+' : '') + (state.s0 - state.mu).toFixed(2),
-        thetaRaw: state.theta.toFixed(3),
-        thetaEff: sim.thetaEff.toFixed(3),
-        sigma: state.sigma.toFixed(3),
-        alphaCrit: state.alphaCrit.toFixed(3),
-        tMax: state.tMax.toFixed(1),
-        nPaths: state.nPaths,
-        tauHalf: sim.tauHalf.toFixed(2),
-        tBuf: sim.tBuf.toFixed(2),
-        tbufBadgeText,
-        cli: sim.cli.toFixed(4),
-        E_env: sim.E_env.toFixed(4),
-        varMacro: sim.varMacro.toFixed(4),
-        ThetaInv: sim.ThetaInv.toFixed(3),
-        resLevel,
-        resAdvice,
-        cliLevel,
-        cliAdvice,
-        envZone,
-        envAdvice,
-        scenarioLabel
-      };
-
-      renderPlots(sim);
-    }
-
-    function openReportModal() {
-      const d = state.diagSummary;
-      const html = `
-        <div class="report-section">
-          <h3>一、評估基本資訊與輸入狀態</h3>
-          <p><strong>生成時間：</strong>${d.timestamp}</p>
-          <p><strong>長期特質吸引子基準 (μ)：</strong>${d.mu} ｜ <strong>初始瞬時狀態 (S₀)：</strong>${d.s0}（刺激偏離幅度：${d.dev}）</p>
-          <p><strong>原始調節速率 (θ)：</strong>${d.thetaRaw} d⁻¹ ｜ <strong>環境擾動振幅 (σ)：</strong>${d.sigma} ｜ <strong>環境擾動強度 (E_env)：</strong>${d.E_env}</p>
-          <p><strong>臨界閾值 (α_crit)：</strong>${d.alphaCrit} ｜ <strong>觀測跨度 (T_max)：</strong>${d.tMax} 天 ｜ <strong>蒙特卡洛軌跡數：</strong>${d.nPaths}</p>
-        </div>
-
-        <div class="report-section">
-          <h3>二、三大核心量化指標總覽</h3>
-          <div class="report-grid">
-            <div class="report-kpi">
-              <div class="report-kpi-label">心理韌性 (θ_eff)</div>
-              <div class="report-kpi-val">${d.thetaEff} d⁻¹</div>
-              <div class="report-kpi-label" style="margin-top:3px;">${d.resLevel}</div>
-            </div>
-            <div class="report-kpi">
-              <div class="report-kpi-label">認知負荷指數 (CLI)</div>
-              <div class="report-kpi-val">${d.cli}</div>
-              <div class="report-kpi-label" style="margin-top:3px;">${d.cliLevel}</div>
-            </div>
-            <div class="report-kpi">
-              <div class="report-kpi-label">復原緩衝週期 (T_buf)</div>
-              <div class="report-kpi-val">${d.tBuf} 天</div>
-              <div class="report-kpi-label" style="margin-top:3px;">半衰期 ${d.tauHalf} 天 · ${d.tbufBadgeText}</div>
-            </div>
-          </div>
-          <p style="margin-top:10px;"><strong>跨尺度無量綱不變量 (Θ_inv)：</strong>${d.ThetaInv}（宏觀終態方差 Var = ${d.varMacro}）</p>
-        </div>
-
-        <div class="report-section">
-          <h3>三、四大標準化對照表區間判定</h3>
-          <ul>
-            <li><strong>表 5.1 心理韌性分級：</strong>${d.resLevel}</li>
-            <li><strong>表 5.2 環境擾動預警：</strong>${d.envZone}</li>
-            <li><strong>表 5.3 認知負荷內耗：</strong>${d.cliLevel}</li>
-            <li><strong>表 5.4 對應典型情境：</strong>${d.scenarioLabel}</li>
-          </ul>
-        </div>
-
-        <div class="report-section">
-          <h3>四、復原緩衝與干預行動建議</h3>
-          <ul>
-            <li><strong>韌性與任務配置：</strong>${d.resAdvice}</li>
-            <li><strong>負荷與內耗調適：</strong>${d.cliAdvice}</li>
-            <li><strong>環境干預與預警：</strong>${d.envAdvice}</li>
-            <li><strong>冷卻期建議：</strong>預計消退 50% 瞬時偏離需 <strong>${d.tauHalf} 天</strong>，消退 75% 偏離並完成穩定復原需配置約 <strong>${d.tBuf} 天</strong> 之低干擾緩衝期。</li>
-          </ul>
-        </div>
-      `;
-      document.getElementById('reportContent').innerHTML = html;
-      document.getElementById('reportModal').classList.remove('hidden');
-    }
-
-    function closeReportModal() {
-      document.getElementById('reportModal').classList.add('hidden');
-    }
-
-    function buildPlainTextReport() {
-      const d = state.diagSummary;
-      return [
-        '【FFM—MBTI 人格心理波動量化診斷及評估報告單】',
-        `生成時間：${d.timestamp}`,
-        '',
-        '一、輸入狀態與參數',
-        `- 長期特質吸引子基準 (μ)：${d.mu}`,
-        `- 初始瞬時偏好狀態 (S₀)：${d.s0}（偏離幅度：${d.dev}）`,
-        `- 原始心理彈性係數 (θ)：${d.thetaRaw} d⁻¹`,
-        `- 環境隨機擾動振幅 (σ)：${d.sigma}`,
-        `- 環境擾動強度 (E_env)：${d.E_env}`,
-        `- 非線性臨界閾值 (α_crit)：${d.alphaCrit}`,
-        `- 觀測時間跨度：${d.tMax} 天 / 軌跡數：${d.nPaths}`,
-        '',
-        '二、三大核心量化指標',
-        `- 心理韌性 (θ_eff)：${d.thetaEff} d⁻¹（${d.resLevel}）`,
-        `- 認知負荷指數 (CLI)：${d.cli}（${d.cliLevel}）`,
-        `- 復原緩衝週期 (T_buf)：${d.tBuf} 天（特徵半衰期 ${d.tauHalf} 天，${d.tbufBadgeText}）`,
-        `- 跨尺度無量綱不變量 (Θ_inv)：${d.ThetaInv}（Var = ${d.varMacro}）`,
-        '',
-        '三、標準化對照表區間判定',
-        `- 表 5.1 心理韌性分級：${d.resLevel}`,
-        `- 表 5.2 環境擾動預警：${d.envZone}`,
-        `- 表 5.3 認知負荷內耗：${d.cliLevel}`,
-        `- 表 5.4 典型情境對應：${d.scenarioLabel}`,
-        '',
-        '四、復原緩衝與干預建議',
-        `- 韌性與配置：${d.resAdvice}`,
-        `- 內耗調適：${d.cliAdvice}`,
-        `- 環境干預：${d.envAdvice}`,
-        `- 冷卻期建議：預計需 ${d.tBuf} 天低干擾緩衝期以消退 75% 偏離並恢復穩定。`
-      ].join('\n');
-    }
-
-    function copyReportText() {
-      const text = buildPlainTextReport();
-      const btn = document.getElementById('btnCopyReport');
-      const setCopied = () => {
-        const old = btn.innerText;
-        btn.innerText = '✅ 已複製到剪貼簿';
-        setTimeout(() => { btn.innerText = old; }, 1800);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(setCopied).catch(() => fallbackCopy(text, setCopied));
-      } else {
-        fallbackCopy(text, setCopied);
-      }
-    }
-
-    function fallbackCopy(text, cb) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-      if (cb) cb();
-    }
-
-    function exportSimulationCSV() {
-      if (!state.lastSimData || !state.lastSimData.sim) return;
-      const sim = state.lastSimData.sim;
-      const d = state.diagSummary;
-      const lines = [];
-      lines.push('# FFM-MBTI 3D Simulator Pro Export');
-      lines.push(`# Timestamp,${d.timestamp}`);
-      lines.push(`# mu,${d.mu},s0,${d.s0},theta_raw,${d.thetaRaw},theta_eff,${d.thetaEff},sigma,${d.sigma},E_env,${d.E_env},CLI,${d.cli},tau_half,${d.tauHalf},T_buf,${d.tBuf},Var_macro,${d.varMacro},Theta_inv,${d.ThetaInv}`);
-      lines.push('');
-      lines.push('t_day,sample_path_1,sample_path_2,sample_path_3,theoretical_mean');
-      for (let i = 0; i < sim.tSim.length; i++) {
-        const t = sim.tSim[i];
-        const meanVal = state.mu + (state.s0 - state.mu) * Math.exp(-sim.thetaEff * t);
-        lines.push(`${t},${sim.samplePath1[i].toFixed(5)},${sim.samplePath2[i].toFixed(5)},${sim.samplePath3[i].toFixed(5)},${meanVal.toFixed(5)}`);
-      }
-      lines.push('');
-      lines.push('final_state_index,S_T');
-      for (let p = 0; p < sim.finalStates.length; p++) {
-        lines.push(`${p + 1},${sim.finalStates[p].toFixed(5)}`);
-      }
-
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `FFM_MBTI_Simulation_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    // 頁面載入完成後初始化
-    window.addEventListener('DOMContentLoaded', () => {
-      syncBInputsFromState();
-      updateAll();
+  });
+}
+
+function hideTooltip() {
+  tooltip.style.display = "none";
+  document.querySelectorAll("#refTable th, #refTable td").forEach(cell => {
+    if (cell.dataset.col !== undefined) cell.style.background = "";
+  });
+}
+
+/* ==================== STUDIO 1: 2D MIRROR SYMMETRY PLOT ==================== */
+const c1 = document.getElementById("canvas1");
+const ctx1 = c1.getContext("2d");
+let hoverS1 = null;
+
+function resizeCanvas(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+}
+
+function drawStudio1() {
+  resizeCanvas(c1);
+  const w = c1.width;
+  const h = c1.height;
+  const dpr = window.devicePixelRatio;
+  ctx1.clearRect(0, 0, w, h);
+
+  const padL = 44 * dpr, padR = 24 * dpr, padT = 28 * dpr, padB = 42 * dpr;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const sMin = -2.2, sMax = 2.2;
+  const toX = s => padL + ((s - sMin) / (sMax - sMin)) * plotW;
+  const toY = norm => padT + (1 - norm) * plotH;
+
+  // Shaded zones
+  // Core dynamic equilibrium [-1, 1]
+  ctx1.fillStyle = "rgba(0, 240, 255, 0.08)";
+  ctx1.fillRect(toX(-1), padT, toX(1) - toX(-1), plotH);
+
+  // Extreme instability zones
+  ctx1.fillStyle = "rgba(255, 51, 102, 0.10)";
+  ctx1.fillRect(toX(sMin), padT, toX(-1.5) - toX(sMin), plotH);
+  ctx1.fillRect(toX(1.5), padT, toX(sMax) - toX(1.5), plotH);
+
+  // Grid & 5 key vertical lines
+  const keyPoints = [
+    { s: -2.0, label: "-ΔS_max", color: "#ff3366" },
+    { s: -1.0, label: "-σ_eq", color: "#00f0ff" },
+    { s: 0.0, label: "μ (基準)", color: "#00ff9d" },
+    { s: 1.0, label: "+σ_eq", color: "#00f0ff" },
+    { s: 2.0, label: "+ΔS_max", color: "#ff3366" }
+  ];
+
+  keyPoints.forEach(kp => {
+    const x = toX(kp.s);
+    ctx1.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx1.setLineDash([4 * dpr, 4 * dpr]);
+    ctx1.beginPath();
+    ctx1.moveTo(x, padT);
+    ctx1.lineTo(x, padT + plotH);
+    ctx1.stroke();
+    ctx1.setLineDash([]);
+
+    ctx1.fillStyle = kp.color;
+    ctx1.font = `${11 * dpr}px sans-serif`;
+    ctx1.textAlign = "center";
+    ctx1.fillText(kp.label, x, h - 14 * dpr);
+  });
+
+  // Curve 1: FFM Gaussian Distribution P(S)
+  ctx1.strokeStyle = "#00f0ff";
+  ctx1.lineWidth = 2.5 * dpr;
+  ctx1.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const s = sMin + (i / 200) * (sMax - sMin);
+    const p = Math.exp(-0.5 * s * s);
+    const x = toX(s);
+    const y = toY(p * 0.92);
+    if (i === 0) ctx1.moveTo(x, y);
+    else ctx1.lineTo(x, y);
+  }
+  ctx1.stroke();
+
+  // Curve 2: Cognitive Potential Cost U(S) = 0.5 * S^2
+  ctx1.strokeStyle = "#ffb800";
+  ctx1.lineWidth = 2.5 * dpr;
+  ctx1.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const s = sMin + (i / 200) * (sMax - sMin);
+    const u = (0.5 * s * s) / 2.42;
+    const x = toX(s);
+    const y = toY(u * 0.92);
+    if (i === 0) ctx1.moveTo(x, y);
+    else ctx1.lineTo(x, y);
+  }
+  ctx1.stroke();
+
+  // Plot 5 node markers on both curves
+  keyPoints.forEach(kp => {
+    const x = toX(kp.s);
+    const yP = toY(Math.exp(-0.5 * kp.s * kp.s) * 0.92);
+    const yU = toY(((0.5 * kp.s * kp.s) / 2.42) * 0.92);
+
+    [yP, yU].forEach(y => {
+      ctx1.fillStyle = kp.color;
+      ctx1.beginPath();
+      ctx1.arc(x, y, 4.5 * dpr, 0, Math.PI * 2);
+      ctx1.fill();
+      ctx1.strokeStyle = "#050507";
+      ctx1.lineWidth = 1.5 * dpr;
+      ctx1.stroke();
     });
-  </script>
+  });
+
+  // Hover crosshair
+  if (hoverS1 !== null) {
+    const hx = toX(hoverS1);
+    ctx1.strokeStyle = "#ffffff";
+    ctx1.lineWidth = 1 * dpr;
+    ctx1.beginPath();
+    ctx1.moveTo(hx, padT);
+    ctx1.lineTo(hx, padT + plotH);
+    ctx1.stroke();
+
+    const yP = toY(Math.exp(-0.5 * hoverS1 * hoverS1) * 0.92);
+    const yU = toY(((0.5 * hoverS1 * hoverS1) / 2.42) * 0.92);
+
+    ctx1.fillStyle = "#00f0ff";
+    ctx1.beginPath(); ctx1.arc(hx, yP, 6 * dpr, 0, Math.PI * 2); ctx1.fill();
+
+    ctx1.fillStyle = "#ffb800";
+    ctx1.beginPath(); ctx1.arc(hx, yU, 6 * dpr, 0, Math.PI * 2); ctx1.fill();
+  }
+}
+
+c1.addEventListener("mousemove", e => {
+  const rect = c1.getBoundingClientRect();
+  const dpr = window.devicePixelRatio;
+  const padL = 44, padR = 24;
+  const plotW = rect.width - padL - padR;
+  const relX = Math.max(0, Math.min(plotW, e.clientX - rect.left - padL));
+  const s = -2.2 + (relX / plotW) * 4.4;
+  hoverS1 = s;
+  drawStudio1();
+  showTooltip(e, s);
+});
+
+c1.addEventListener("mouseleave", () => {
+  hoverS1 = null;
+  drawStudio1();
+  hideTooltip();
+});
+
+/* ==================== STUDIO 2: 3D POTENTIAL WELL & PARTICLE DYNAMICS ==================== */
+const c2 = document.getElementById("canvas2");
+const ctx2 = c2.getContext("2d");
+const noiseSlider = document.getElementById("noiseSlider");
+const noiseVal = document.getElementById("noiseVal");
+
+let sigma = 0.032;
+noiseSlider.addEventListener("input", e => {
+  sigma = parseFloat(e.target.value);
+  noiseVal.textContent = sigma.toFixed(3);
+  noiseVal.style.color = sigma >= 0.052 ? "#ff3366" : "#00f0ff";
+});
+
+let rotY = 0.42;
+let rotX = 0.48;
+let isDragging = false;
+let lastMouseX = 0, lastMouseY = 0;
+let hoverS2 = null;
+
+c2.addEventListener("mousedown", e => {
+  isDragging = true;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+});
+window.addEventListener("mouseup", () => { isDragging = false; });
+
+function project3D(x, y, z, w, h) {
+  // Rotate around Y
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  const x1 = x * cosY - z * sinY;
+  const z1 = x * sinY + z * cosY;
+  // Rotate around X
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  const y2 = y * cosX - z1 * sinX;
+  const z2 = y * sinX + z1 * cosX;
+
+  const fov = 480;
+  const scale = fov / (fov + z2 + 260);
+  return {
+    px: w * 0.5 + x1 * scale,
+    py: h * 0.56 - y2 * scale,
+    scale
+  };
+}
+
+// Simulated stochastic trajectory particles in the potential well
+const particles = Array.from({ length: 28 }, (_, i) => ({
+  s: (Math.random() - 0.5) * 1.6,
+  z: (Math.random() - 0.5) * 140,
+  v: 0
+}));
+
+let projectedNodes = [];
+
+function renderStudio2() {
+  resizeCanvas(c2);
+  const w = c2.width;
+  const h = c2.height;
+  const dpr = window.devicePixelRatio;
+  ctx2.clearRect(0, 0, w, h);
+
+  const sRange = 2.1;
+  const xSpan = 165 * dpr;
+  const zSpan = 110 * dpr;
+
+  // Draw 3D Potential Surface Wireframe U(S, Z) = 0.5*S^2 + 0.25*Z^2
+  const stepsX = 24, stepsZ = 14;
+  ctx2.lineWidth = 1 * dpr;
+
+  for (let iz = 0; iz <= stepsZ; iz++) {
+    const zn = -1 + (2 * iz) / stepsZ;
+    ctx2.beginPath();
+    for (let ix = 0; ix <= stepsX; ix++) {
+      const sn = -1 + (2 * ix) / stepsX;
+      const s = sn * sRange;
+      const u = (0.38 * s * s + 0.18 * zn * zn) * 75 * dpr;
+      const pt = project3D(sn * xSpan, u - 45 * dpr, zn * zSpan, w, h);
+      if (ix === 0) ctx2.moveTo(pt.px, pt.py);
+      else ctx2.lineTo(pt.px, pt.py);
+    }
+    ctx2.strokeStyle = sigma >= 0.052 ? "rgba(255, 51, 102, 0.28)" : "rgba(0, 240, 255, 0.24)";
+    ctx2.stroke();
+  }
+
+  for (let ix = 0; ix <= stepsX; ix++) {
+    const sn = -1 + (2 * ix) / stepsX;
+    const s = sn * sRange;
+    ctx2.beginPath();
+    for (let iz = 0; iz <= stepsZ; iz++) {
+      const zn = -1 + (2 * iz) / stepsZ;
+      const u = (0.38 * s * s + 0.18 * zn * zn) * 75 * dpr;
+      const pt = project3D(sn * xSpan, u - 45 * dpr, zn * zSpan, w, h);
+      if (iz === 0) ctx2.moveTo(pt.px, pt.py);
+      else ctx2.lineTo(pt.px, pt.py);
+    }
+    ctx2.strokeStyle = Math.abs(s) > 1.45 ? "rgba(255, 51, 102, 0.32)" : "rgba(0, 240, 255, 0.16)";
+    ctx2.stroke();
+  }
+
+  // Update & Draw Particles (Langevin dynamics)
+  const effectiveNoise = sigma * 16;
+  const criticalWarning = sigma >= 0.052;
+  particles.forEach(p => {
+    const restoring = criticalWarning ? -0.015 * p.s : -0.06 * p.s;
+    const kick = (Math.random() - 0.5) * effectiveNoise;
+    p.s += restoring + kick;
+    p.s = Math.max(-2.1, Math.min(2.1, p.s));
+
+    const sn = p.s / sRange;
+    const zn = p.z / 140;
+    const u = (0.38 * p.s * p.s + 0.18 * zn * zn) * 75 * dpr;
+    const pt = project3D(sn * xSpan, u - 42 * dpr, zn * zSpan, w, h);
+
+    ctx2.fillStyle = Math.abs(p.s) > 1.45 ? "#ff3366" : "#00ff9d";
+    ctx2.beginPath();
+    ctx2.arc(pt.px, pt.py, 3.2 * dpr * pt.scale, 0, Math.PI * 2);
+    ctx2.fill();
+  });
+
+  // Draw 5 Interactive Key Spatial Nodes along Z=0 spine
+  const keyS = [-2.0, -1.0, 0.0, 1.0, 2.0];
+  projectedNodes = keyS.map((s, idx) => {
+    const sn = s / sRange;
+    const u = (0.38 * s * s) * 75 * dpr;
+    const pt = project3D(sn * xSpan, u - 45 * dpr, 0, w, h);
+    const zInfo = ZONES[idx];
+
+    ctx2.fillStyle = zInfo.color;
+    ctx2.beginPath();
+    ctx2.arc(pt.px, pt.py, 6.5 * dpr * pt.scale, 0, Math.PI * 2);
+    ctx2.fill();
+    ctx2.strokeStyle = "#ffffff";
+    ctx2.lineWidth = 1.5 * dpr;
+    ctx2.stroke();
+
+    return { s, px: pt.px / dpr, py: pt.py / dpr };
+  });
+
+  if (criticalWarning) {
+    ctx2.fillStyle = "#ff3366";
+    ctx2.font = `bold ${12 * dpr}px sans-serif`;
+    ctx2.fillText("⚠ 警告：環境擾動已突破臨界慢化相變閾值 (σ ≥ 0.052)，系統發生劇烈失穩擴散！", 16 * dpr, 24 * dpr);
+  }
+
+  requestAnimationFrame(renderStudio2);
+}
+
+c2.addEventListener("mousemove", e => {
+  if (isDragging) {
+    rotY += (e.clientX - lastMouseX) * 0.008;
+    rotX = Math.max(0.15, Math.min(1.1, rotX + (e.clientY - lastMouseY) * 0.008));
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    return;
+  }
+  const rect = c2.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  // Find closest spatial node or map horizontal position
+  let closest = null;
+  let minDist = 34;
+  projectedNodes.forEach(node => {
+    const d = Math.hypot(mx - node.px, my - node.py);
+    if (d < minDist) {
+      minDist = d;
+      closest = node.s;
+    }
+  });
+
+  if (closest !== null) {
+    showTooltip(e, closest);
+  } else {
+    const normX = ((mx / rect.width) - 0.5) * 4.2;
+    showTooltip(e, Math.max(-2.1, Math.min(2.1, normX)));
+  }
+});
+
+c2.addEventListener("mouseleave", () => {
+  hideTooltip();
+});
+
+window.addEventListener("resize", drawStudio1);
+drawStudio1();
+renderStudio2();
+</script>
 </body>
 </html>
